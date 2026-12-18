@@ -27,7 +27,7 @@ export abstract class ContestService {
   static async list(query: ContestListQuery) {
     const { page, pageSize, skip } = parsePagination(query.page, query.pageSize)
     const orderBy = contestOrderBy(query.order)
-    const [total, items] = await prisma.$transaction([
+    const [total, rows] = await prisma.$transaction([
       prisma.contest.count(),
       prisma.contest.findMany({
         select: {
@@ -38,12 +38,17 @@ export abstract class ContestService {
           endTime: true,
           qualities: true,
           type: true,
+          _count: { select: { votes: true } },
         },
         orderBy,
         skip,
         take: pageSize,
       }),
     ])
+    const items = rows.map(({ _count, ...contest }) => ({
+      ...contest,
+      ratingCount: _count.votes,
+    }))
     return {
       success: true as const,
       data: {
@@ -56,11 +61,16 @@ export abstract class ContestService {
   static async getById(id: number) {
     const row = await prisma.contest.findUnique({
       where: { id },
+      include: { _count: { select: { votes: true } } },
     })
     if (!row) {
       return status(404, { success: false as const, message: 'Contest not found' })
     }
-    return status(200, { success: true as const, data: row })
+    const { _count, ...contest } = row
+    return status(200, {
+      success: true as const,
+      data: { ...contest, ratingCount: _count.votes },
+    })
   }
 
   static async getProblems(id: number) {
@@ -78,6 +88,7 @@ export abstract class ContestService {
                 name: true,
                 description: true,
                 qualities: true,
+                _count: { select: { votes: true } },
               },
             },
           },
@@ -97,6 +108,7 @@ export abstract class ContestService {
         name: item.problem.name,
         description: item.problem.description,
         qualities: item.problem.qualities,
+        ratingCount: item.problem._count.votes,
         point: item.point,
         order: item.order,
       })),

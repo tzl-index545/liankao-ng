@@ -44,12 +44,13 @@ describe('ContestDetail view', () => {
         startTime: '2026-01-01T00:00:00Z',
         endTime: '2026-01-01T02:00:00Z',
         qualities: null,
+        ratingCount: 0,
         type: null
       }
     })
     contestApi.getContestProblems.mockResolvedValue({
       success: true,
-      data: [{ id: 1, name: 'A', description: '', point: 100, order: 1 }]
+      data: [{ id: 1, name: 'A', description: '', point: 100, order: 1, ratingCount: 4 }]
     })
     contestApi.getContestRanklist.mockResolvedValue({
       success: true,
@@ -90,5 +91,32 @@ describe('ContestDetail view', () => {
     expect(wrapper.vm.getRatingDelta(missingPostRating)).toBe(0)
     expect(wrapper.vm.formatRatingDelta(missingPostRating)).toBe('0')
     expect(wrapper.vm.ratingDeltaClass(missingPostRating)).toContain('rating-delta-zero')
+  })
+
+  it('shows rating counts for the contest and its problems, including zero', async () => {
+    contestApi.getContestDetail.mockResolvedValue({
+      success: true,
+      data: {
+        id: 2429,
+        name: 'Test Contest',
+        description: 'Test Description',
+        startTime: '2026-01-01T00:00:00Z',
+        endTime: '2026-01-01T02:00:00Z',
+        qualities: 4.25,
+        ratingCount: 6,
+        type: 1
+      }
+    })
+
+    const wrapper = await mountContestDetail()
+
+    expect(wrapper.find('.contest-rating-summary').text()).toContain('6 人评分')
+    expect(wrapper.text()).toContain('4 人评分')
+  })
+
+  it('shows a zero count for an unrated contest', async () => {
+    const wrapper = await mountContestDetail()
+
+    expect(wrapper.find('.contest-rating-summary').text()).toContain('0 人评分')
   })
 })

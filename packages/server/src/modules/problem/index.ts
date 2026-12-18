@@ -35,7 +35,7 @@ export const problem = new Elysia({
     detail: {
       summary: '题目列表（分页）',
       description:
-        'page / pageSize 由服务端截断；q 非空时使用 Meilisearch 全文检索并默认按相关性排序；可选 order: qualities-desc | qualities-asc | difficulties-desc | difficulties-asc。',
+        'page / pageSize 由服务端截断；q 非空时使用 Meilisearch 全文检索并默认按相关性排序；可选 order: qualities-desc | qualities-asc | difficulties-desc | difficulties-asc。ratingCount 为参与评分的用户数。',
     },
   })
   .get('/:id', ({ params }) => ProblemService.getById(params.id), {
@@ -46,6 +46,6 @@ export const problem = new Elysia({
     },
     detail: {
       summary: '题目详情',
-      description: '仅详情接口返回清洗后的 statementHtml；data.sources 包含该题的 XSY 来源。',
+      description: '仅详情接口返回清洗后的 statementHtml；data.sources 包含该题的 XSY 来源；ratingCount 为参与评分的用户数。',
     },
   })

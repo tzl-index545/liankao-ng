@@ -5,6 +5,13 @@
       <template #header>
         <div class="contest-header">
           <h1>{{ contest.name }}</h1>
+          <QualityScore
+            v-if="contest.id"
+            class="contest-rating-summary"
+            :value="contest.qualities"
+            :count="contest.ratingCount"
+            large
+          />
         </div>
       </template>
       <div class="contest-info">
@@ -15,10 +22,6 @@
         <div class="info-item">
           <el-icon><Clock /></el-icon>
           <span>结束时间: {{ formatDate(contest.endTime) }}</span>
-        </div>
-        <div class="info-item" v-if="contest.qualities !== null && contest.qualities !== undefined">
-          <el-icon><Star /></el-icon>
-          <span>质量评分: <QualityScore :value="contest.qualities" /></span>
         </div>
       </div>
       <div class="contest-description">
@@ -41,9 +44,9 @@
                 </el-button>
               </template>
             </el-table-column>
-            <el-table-column label="Qualities" width="150" align="center">
+            <el-table-column label="质量评分" width="150" align="center">
               <template #default="{ row }">
-                <QualityScore :value="row.qualities" />
+                <QualityScore :value="row.qualities" :count="row.ratingCount" />
               </template>
             </el-table-column>
             <el-table-column label="评分" width="120" align="center">
@@ -106,7 +109,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElCard, ElIcon, ElTable, ElTableColumn, ElButton, ElEmpty, ElMessage } from 'element-plus'
-import { Clock, Star } from '@element-plus/icons-vue'
+import { Clock } from '@element-plus/icons-vue'
 import QualityScore from '../components/QualityScore.vue'
 import UserName from '../components/UserName.vue'
 import ProblemVoteDialog from '../components/ProblemVoteDialog.vue'
@@ -228,13 +231,23 @@ onMounted(() => {
 .contest-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
 .contest-header h1 {
   margin: 0;
+  flex: 1 1 240px;
+  min-width: 0;
   font-size: 24px;
+  line-height: 1.35;
   color: #303133;
+  overflow-wrap: anywhere;
+}
+
+.contest-rating-summary {
+  flex: 0 0 auto;
 }
 
 .contest-info {

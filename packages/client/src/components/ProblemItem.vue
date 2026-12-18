@@ -11,7 +11,7 @@
       </div>
       <div class="info-item" v-if="problem.qualities !== null && problem.qualities !== undefined">
         <el-icon><Star /></el-icon>
-        <span>质量: <QualityScore :value="problem.qualities" /></span>
+        <span>质量: <QualityScore :value="problem.qualities" :count="problem.ratingCount" /></span>
       </div>
     </div>
     <div class="problem-description">{{ problem.description }}</div>

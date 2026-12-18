@@ -30,12 +30,15 @@ export abstract class ProblemService {
             qualities: true,
             name: true,
             description: true,
+            _count: { select: { votes: true } },
           },
         })
         const rowById = new Map(rows.map((row) => [row.id, row]))
         const items = result.ids.flatMap((id) => {
           const row = rowById.get(id)
-          return row ? [row] : []
+          if (!row) return []
+          const { _count, ...problem } = row
+          return [{ ...problem, ratingCount: _count.votes }]
         })
         return {
           success: true as const,
@@ -53,7 +56,7 @@ export abstract class ProblemService {
         })
       }
     }
-    const [total, items] = await prisma.$transaction([
+    const [total, rows] = await prisma.$transaction([
       prisma.problem.count(),
       prisma.problem.findMany({
         select: {
@@ -62,12 +65,17 @@ export abstract class ProblemService {
           qualities: true,
           name: true,
           description: true,
+          _count: { select: { votes: true } },
         },
         orderBy,
         skip,
         take: pageSize,
       }),
     ])
+    const items = rows.map(({ _count, ...problem }) => ({
+      ...problem,
+      ratingCount: _count.votes,
+    }))
     return {
       success: true as const,
       data: {
@@ -88,6 +96,7 @@ export abstract class ProblemService {
         description: true,
         statementHtml: true,
         statementFetchedAt: true,
+        _count: { select: { votes: true } },
         contests: {
           select: {
             contestId: true,
@@ -101,11 +110,12 @@ export abstract class ProblemService {
     if (!row) {
       return status(404, { success: false as const, message: 'Problem not found' })
     }
-    const { contests, ...problem } = row
+    const { contests, _count, ...problem } = row
     return {
       success: true as const,
       data: {
         ...problem,
+        ratingCount: _count.votes,
         contestIds: contests.map((link) => link.contestId),
         sources: contests,
       },

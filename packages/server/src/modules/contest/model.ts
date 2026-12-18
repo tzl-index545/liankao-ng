@@ -19,6 +19,7 @@ export const contestListItem = t.Object({
   startTime: t.Date(),
   endTime: t.Date(),
   qualities: t.Nullable(t.Number()),
+  ratingCount: t.Integer({ minimum: 0 }),
   type: t.Number(),
 })
 
@@ -46,6 +47,7 @@ export const contestEntity = t.Object({
   startTime: t.Date(),
   endTime: t.Date(),
   qualities: t.Nullable(t.Number()),
+  ratingCount: t.Integer({ minimum: 0 }),
   type: t.Number(),
 })
 
@@ -59,6 +61,7 @@ export const contestProblemItem = t.Object({
   name: t.String(),
   description: t.String(),
   qualities: t.Nullable(t.Number()),
+  ratingCount: t.Integer({ minimum: 0 }),
   point: t.Number(),
   order: t.Number(),
 })

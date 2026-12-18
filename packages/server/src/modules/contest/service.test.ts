@@ -1,13 +1,19 @@
 import { beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 
 const contestFindUnique = mock();
+const contestFindMany = mock();
+const contestCount = mock();
+const transaction = mock();
 const queryRaw = mock();
 
 mock.module('../../prisma', () => ({
   prisma: {
     $queryRaw: queryRaw,
+    $transaction: transaction,
     contest: {
       findUnique: contestFindUnique,
+      findMany: contestFindMany,
+      count: contestCount,
     },
   },
 }));
@@ -21,6 +27,9 @@ describe('ContestService', () => {
 
   beforeEach(() => {
     contestFindUnique.mockReset();
+    contestFindMany.mockReset();
+    contestCount.mockReset();
+    transaction.mockReset();
     queryRaw.mockReset();
   });
 
@@ -152,6 +161,7 @@ describe('ContestService', () => {
             name: 'A',
             description: 'Problem A',
             qualities: 4.25,
+            _count: { votes: 3 },
           },
         },
         {
@@ -162,6 +172,7 @@ describe('ContestService', () => {
             name: 'B',
             description: 'Problem B',
             qualities: null,
+            _count: { votes: 0 },
           },
         },
       ],
@@ -183,6 +194,7 @@ describe('ContestService', () => {
                 name: true,
                 description: true,
                 qualities: true,
+                _count: { select: { votes: true } },
               },
             },
           },
@@ -198,6 +210,7 @@ describe('ContestService', () => {
         name: 'A',
         description: 'Problem A',
         qualities: 4.25,
+        ratingCount: 3,
         point: 100,
         order: 1,
       },
@@ -206,9 +219,56 @@ describe('ContestService', () => {
         name: 'B',
         description: 'Problem B',
         qualities: null,
+        ratingCount: 0,
         point: 100,
         order: 2,
       },
     ]);
+  });
+
+  it('returns how many users rated each contest in lists and details', async () => {
+    const row = {
+      id: 2429,
+      name: 'Test Contest',
+      description: 'Test Description',
+      startTime: new Date('2026-01-01T00:00:00Z'),
+      endTime: new Date('2026-01-01T02:00:00Z'),
+      qualities: 4.5,
+      type: 1,
+      _count: { votes: 8 },
+    };
+    contestCount.mockResolvedValue(1);
+    contestFindMany.mockResolvedValue([row]);
+    transaction.mockImplementation(async ([countQuery, listQuery]) => [
+      await countQuery,
+      await listQuery,
+    ]);
+
+    const list = await ContestService.list({ page: 1, pageSize: 20 });
+
+    expect(contestFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      select: expect.objectContaining({
+        _count: { select: { votes: true } },
+      }),
+    }));
+    expect(list).toMatchObject({
+      success: true,
+      data: { items: [{ id: 2429, ratingCount: 8 }] },
+    });
+
+    contestFindUnique.mockResolvedValue(row);
+    const detail = await ContestService.getById(2429);
+
+    expect(contestFindUnique).toHaveBeenCalledWith({
+      where: { id: 2429 },
+      include: { _count: { select: { votes: true } } },
+    });
+    expect(detail).toMatchObject({
+      code: 200,
+      response: {
+        success: true,
+        data: { id: 2429, ratingCount: 8 },
+      },
+    });
   });
 });

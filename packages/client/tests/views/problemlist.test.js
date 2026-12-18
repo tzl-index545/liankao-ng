@@ -76,4 +76,21 @@ describe('ProblemList view search', () => {
       order: 'desc'
     })
   })
+
+  it('shows how many people rated each problem', async () => {
+    problemApi.getProblemList.mockResolvedValue({
+      success: true,
+      data: {
+        items: [
+          { id: 42, name: 'A + B', description: '求和', qualities: 4.5, ratingCount: 12 }
+        ],
+        total: 1
+      }
+    })
+
+    const { wrapper } = await mountProblemList()
+
+    expect(wrapper.text()).toContain('A + B')
+    expect(wrapper.find('.quality-count').text()).toContain('12 人评分')
+  })
 })
