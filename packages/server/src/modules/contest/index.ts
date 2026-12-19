@@ -37,7 +37,7 @@ export const contest = new Elysia({
     detail: {
       summary: '比赛列表（分页）',
       description:
-        'page / pageSize 由服务端截断在合法范围内；可选 order: qualities-desc | qualities-asc | desc | asc，asc 和 desc 都是按开始时间排序，默认按开始时间降序（desc）。',
+        'page / pageSize 由服务端截断在合法范围内；可选 order: qualities-desc | qualities-asc | desc | asc，asc 和 desc 都是按开始时间排序，默认按开始时间降序（desc）。ratingCount 为参与评分的用户数。',
     },
   })
   .get('/:id/problems', ({ params }) => ContestService.getProblems(params.id), {
@@ -48,7 +48,7 @@ export const contest = new Elysia({
     },
     detail: {
       summary: '比赛题目列表',
-      description: '按比赛题目顺序返回题目 id、名称、描述、分值和顺序。',
+      description: '按比赛题目顺序返回题目 id、名称、描述、分值、顺序和评分人数。',
     },
   })
   .get('/:id/ranklist', ({ params }) => ContestService.getRanklist(params.id), {
@@ -70,5 +70,6 @@ export const contest = new Elysia({
     },
     detail: {
       summary: '比赛详情',
+      description: 'ratingCount 为参与评分的用户数。',
     },
   })

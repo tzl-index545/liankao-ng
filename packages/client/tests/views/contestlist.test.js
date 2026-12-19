@@ -56,4 +56,30 @@ describe('ContestList view', () => {
     expect(contestApi.crawlContest).toHaveBeenCalledWith(1001, 'test-session-id')
     expect(sessionInput.element.value).toBe('test-session-id')
   })
+
+  it('shows how many people rated each contest', async () => {
+    contestApi.getContestList.mockResolvedValue({
+      success: true,
+      data: {
+        items: [
+          {
+            id: 2429,
+            name: 'Test Contest',
+            description: 'Test Description',
+            startTime: '2026-01-01T00:00:00Z',
+            endTime: '2026-01-01T02:00:00Z',
+            qualities: 4.5,
+            ratingCount: 8,
+            type: 1
+          }
+        ],
+        total: 1
+      }
+    })
+
+    const wrapper = await mountContestList()
+
+    expect(wrapper.text()).toContain('Test Contest')
+    expect(wrapper.find('.quality-count').text()).toContain('8 人评分')
+  })
 })

@@ -7,7 +7,7 @@
           <h1>{{ problem.name }}</h1>
         </div>
         <div class="problem-actions">
-          <QualityScore :value="problem.qualities" />
+          <QualityScore :value="problem.qualities" :count="problem.ratingCount" large />
           <el-button @click="voteDialogVisible = true">投票</el-button>
         </div>
       </div>
@@ -142,6 +142,7 @@ onMounted(fetchProblem)
   display: flex;
   align-items: center;
   gap: 16px;
+  flex: 0 0 auto;
 }
 
 .problem-contests,

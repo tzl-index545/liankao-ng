@@ -86,12 +86,12 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="Qualities" width="220">
+        <el-table-column label="质量评分" width="220" align="center">
           <template #default="{ row }">
-            <QualityScore :value="row.qualities" />
+            <QualityScore :value="row.qualities" :count="row.ratingCount" />
           </template>
         </el-table-column>
-        <el-table-column label="Vote" width="150" align="center">
+        <el-table-column label="评分" width="150" align="center">
           <template #default="{ row }">
             <el-button size="small" @click="openVoteDialog(row)">投票</el-button>
           </template>

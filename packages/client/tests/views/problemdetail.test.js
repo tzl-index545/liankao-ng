@@ -12,6 +12,7 @@ const problem = {
   description: '求两个数之和',
   difficulties: null,
   qualities: 4.5,
+  ratingCount: 18,
   statementHtml: '<section class="statement-section"><h2>题目描述</h2><div>求 $a+b$ 的值</div></section>',
   statementFetchedAt: '2026-07-31T12:00:00.000Z',
   contestIds: [2446],
@@ -55,6 +56,7 @@ describe('ProblemDetail view', () => {
     expect(wrapper.text()).toContain('A + B')
     expect(wrapper.text()).toContain('题目描述')
     expect(wrapper.text()).toContain('求')
+    expect(wrapper.text()).toContain('18 人评分')
     expect(wrapper.find('.katex').exists()).toBe(true)
     expect(wrapper.find('.problem-sources a').attributes('href')).toBe(problem.sources[0].sourceUrl)
   })

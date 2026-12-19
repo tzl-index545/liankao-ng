@@ -18,6 +18,7 @@ export const problemListItem = t.Object({
   id: t.Number(),
   difficulties: t.Nullable(t.Number()),
   qualities: t.Nullable(t.Number()),
+  ratingCount: t.Integer({ minimum: 0 }),
   name: t.String(),
   description: t.String(),
 })
@@ -43,6 +44,7 @@ export const problemDetailData = t.Object({
   id: t.Number(),
   difficulties: t.Nullable(t.Number()),
   qualities: t.Nullable(t.Number()),
+  ratingCount: t.Integer({ minimum: 0 }),
   name: t.String(),
   description: t.String(),
   statementHtml: t.Nullable(t.String()),
