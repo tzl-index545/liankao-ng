@@ -42,7 +42,7 @@ export const create = new Elysia({
     if (!user) {
       return status(403, { success: false as const, message: 'Unauthorized' })
     }
-    return CreateService.crawlContest(body.package.contestId, body.package.phpSessionId)
+    return CreateService.crawlContest(user.id, body.package.contestId, body.package.phpSessionId)
   }, {
     body: crawlContestBody,
     response: {
@@ -53,7 +53,7 @@ export const create = new Elysia({
     },
     detail: {
       summary: '抓取比赛',
-      description: '登录用户可调用。传入 package.contestId 和 package.phpSessionId，使用本次请求提供的 PHPSESSID 抓取比赛、完整题面和榜单；已有比赛会原位刷新，并顺便补抓数据库中缺失的旧题面。',
+      description: '登录用户可抓取无榜比赛，已有参赛记录时仅管理员可重抓。传入 package.contestId 和 package.phpSessionId，使用本次请求提供的 PHPSESSID 抓取比赛、完整题面和榜单；已有比赛会原位刷新，并顺便补抓数据库中缺失的旧题面。',
     },
   })
   .post('/contest/rating', ({ body, user }) => {

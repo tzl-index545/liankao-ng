@@ -4,6 +4,8 @@ import { prisma } from '../../prisma'
 import { syncContestInfo } from '../../scraper/initContest'
 import { env } from '../../config/env'
 
+class RecrawlForbidden extends Error {}
+
 export abstract class CreateService {
   private static getAdminNicknames() {
     return env.adminNicknames
@@ -49,15 +51,36 @@ export abstract class CreateService {
     }
   }
 
-  static async crawlContest(contestId: number, phpSessionId: string) {
+  static async crawlContest(userId: number, contestId: number, phpSessionId: string) {
     try {
-      const backfill = await syncContestInfo(phpSessionId, contestId)
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { nickname: true },
+      })
+      if (!user) {
+        return status(403, { success: false as const, message: 'Unauthorized' })
+      }
+
+      const requireEmptyLeaderboard = async (db: Pick<typeof prisma, 'participation'>) => {
+        const existing = await db.participation.findFirst({
+          where: { contestId },
+          select: { id: true },
+        })
+        if (existing) throw new RecrawlForbidden()
+      }
+      const guard = CreateService.isAdmin(user.nickname) ? undefined : requireEmptyLeaderboard
+      // Check before fetching and again in the transaction in case another import finished.
+      await guard?.(prisma)
+      const backfill = await syncContestInfo(phpSessionId, contestId, guard)
       return {
         success: true as const,
         message: `Contest ${contestId} crawled. Backfilled ${backfill.updated} old problem statements; ${backfill.failed} failed.`,
       }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Unknown error'
+      if (error instanceof RecrawlForbidden) {
+        return status(403, { success: false as const, message: '已有榜单，仅管理员可重新抓取' })
+      }
       return status(500, {
         success: false as const,
         message: `Failed to crawl contest: ${message}`,

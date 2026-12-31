@@ -70,9 +70,12 @@ export async function scrapeContestBundle(
   return { ...contest, problems };
 }
 
+type ContestWriteGuard = (db: Pick<typeof prisma, "participation">) => Promise<void>;
+
 export async function persistContestBundle(
   bundle: ScrapedContestBundle,
   leaderboardHtml: string,
+  guard?: ContestWriteGuard,
 ) {
   const fetchedAt = new Date();
   const standings = parseLeaderboardFromHtml(
@@ -85,6 +88,7 @@ export async function persistContestBundle(
   );
 
   await prisma.$transaction(async (tx) => {
+    await guard?.(tx);
     const contest = await tx.contest.upsert({
       where: { id: bundle.id },
       create: {
@@ -309,12 +313,16 @@ export async function backfillMissingProblemStatements(
  * Fetches and validates every upstream page before opening the write transaction.
  * Existing contests are refreshed in place so failed imports remain retryable.
  */
-export async function syncContestInfo(phpSessionId: string, contestId: number) {
+export async function syncContestInfo(
+  phpSessionId: string,
+  contestId: number,
+  guard?: ContestWriteGuard,
+) {
   const [bundle, leaderboardHtml] = await Promise.all([
     scrapeContestBundle(phpSessionId, contestId),
     fetchLeaderboardByToken(phpSessionId, contestId),
   ]);
 
-  await persistContestBundle(bundle, leaderboardHtml);
+  await persistContestBundle(bundle, leaderboardHtml, guard);
   return backfillMissingProblemStatements(phpSessionId);
 }

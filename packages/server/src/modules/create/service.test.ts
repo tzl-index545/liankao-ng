@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 
+const participationFindFirst = mock();
 const userFindUnique = mock();
 const contestFindUnique = mock();
 const contestUpdate = mock();
@@ -22,6 +23,7 @@ mock.module('../../scraper/initContest', () => ({
 
 mock.module('../../prisma', () => ({
   prisma: {
+    participation: { findFirst: participationFindFirst },
     user: {
       findUnique: userFindUnique,
     },
@@ -40,6 +42,7 @@ describe('CreateService', () => {
   });
 
   beforeEach(() => {
+    participationFindFirst.mockReset();
     userFindUnique.mockReset();
     contestFindUnique.mockReset();
     contestUpdate.mockReset();
@@ -48,15 +51,45 @@ describe('CreateService', () => {
   });
 
   it('reports old statement backfill results after crawling', async () => {
+    userFindUnique.mockResolvedValue({ nickname: 'normal' });
+    participationFindFirst.mockResolvedValue(null);
     syncContestInfo.mockResolvedValue({ updated: 87, failed: 3 });
 
-    const result = await CreateService.crawlContest(2446, 'session');
+    const result = await CreateService.crawlContest(2, 2446, 'session');
 
     expect(result).toEqual({
       success: true,
       message: 'Contest 2446 crawled. Backfilled 87 old problem statements; 3 failed.',
     });
-    expect(syncContestInfo).toHaveBeenCalledWith('session', 2446);
+    expect(syncContestInfo).toHaveBeenCalledWith('session', 2446, expect.any(Function));
+    expect(participationFindFirst).toHaveBeenCalledWith({
+      where: { contestId: 2446 }, select: { id: true },
+    });
+  });
+
+  it('rejects non-admin recrawls before fetching', async () => {
+    userFindUnique.mockResolvedValue({ nickname: 'normal' });
+    participationFindFirst.mockResolvedValue({ id: 1 });
+    expect(await CreateService.crawlContest(2, 2446, 'session')).toMatchObject({ code: 403 });
+    expect(syncContestInfo).not.toHaveBeenCalled();
+  });
+
+  it('rejects a leaderboard created during the fetch', async () => {
+    userFindUnique.mockResolvedValue({ nickname: 'normal' });
+    participationFindFirst.mockResolvedValue(null);
+    syncContestInfo.mockImplementation(async (_session, _id, guard) => {
+      await guard({ participation: { findFirst: async () => ({ id: 1 }) } });
+      return { updated: 0, failed: 0 };
+    });
+    expect(await CreateService.crawlContest(2, 2446, 'session')).toMatchObject({ code: 403 });
+  });
+
+  it('allows admins to recrawl existing standings', async () => {
+    userFindUnique.mockResolvedValue({ nickname: 'admin' });
+    participationFindFirst.mockResolvedValue({ id: 1 });
+    syncContestInfo.mockResolvedValue({ updated: 0, failed: 0 });
+    expect(await CreateService.crawlContest(1, 2446, 'session')).toMatchObject({ success: true });
+    expect(syncContestInfo).toHaveBeenCalledWith('session', 2446, undefined);
   });
 
   it('toggles contest type with xor for admins', async () => {
